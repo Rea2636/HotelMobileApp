@@ -29,12 +29,22 @@ class User(AbstractUser):
     )
 
 # ==== PHAN KHACH HANG =====
+# class Customer(BaseModel):
+#     #tam thoi cho null va gia tri defaults, tranh loi makemigrations
+#     name = models.CharField(max_length=255,default="khach hang")
+#     phone = models.CharField(max_length=15, unique=True, null=True, blank=True) 
+#     email = models.EmailField(unique=True, null=True, blank=True)
+#     special_request = models.TextField(null=True, blank=True)
+
+#     def __str__(self):
+#         return self.name    
+
 class Customer(BaseModel):
-    #tam thoi cho null va gia tri defaults, tranh loi makemigrations
-    name = models.CharField(max_length=255,default="khach hang")
-    phone = models.CharField(max_length=15, unique=True, null=True, blank=True) 
-    email = models.EmailField(unique=True, null=True, blank=True)
-    special_request = models.TextField(null=True, blank=True)
+    #t sua lai dung logic 
+    name = models.CharField(max_length=255)
+    phone = models.CharField(max_length=15, unique=True) 
+    email = models.EmailField(unique=True)
+    special_request = models.TextField(null=True)
 
     def __str__(self):
         return self.name    
