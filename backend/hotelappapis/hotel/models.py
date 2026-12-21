@@ -22,10 +22,10 @@ class RoomStatus(models.TextChoices):
     CHECKED_OUT = "CHECKED_OUT", "Checked out"
 
 class BedConfiguration(models.TextChoices):
-    SINGLE = "SINGLE", "1 single bed"
-    DOUBLE = "DOUBLE", "1 double bed"
-    TWO_SINGLE = "TWO_SINGLE", "2 single beds"
-    SINGLE_AND_DOUBLE = "SINGLE_AND_DOUBLE", "1 single bed, 1 double bed"
+    SINGLE = "SINGLE", "1 giường đơn"
+    DOUBLE = "DOUBLE", "1 giường đôi"
+    TWO_SINGLE = "TWO_SINGLE", "2 giường đơn"
+    SINGLE_AND_DOUBLE = "SINGLE_AND_DOUBLE", "1 giường đơn, 1 giường đôi"
 
 
 class BaseModel(models.Model):
