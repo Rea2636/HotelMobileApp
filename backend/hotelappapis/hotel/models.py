@@ -1,6 +1,5 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
-from ckeditor.fields import RichTextField
 from cloudinary.models import CloudinaryField
 
 # Create your models here.
@@ -10,6 +9,23 @@ class UserRole(models.IntegerChoices):
     RECEPTIONIST = 2, "Lễ tân"
     HOUSEKEEPING = 3, "Buồng phòng"
     ADMIN = 4, "Quản trị viên"
+
+class RoomClass(models.TextChoices):
+    STANDARD = "STANDARD", "Standard"
+    VIP = "VIP", "VIP"
+
+
+class RoomStatus(models.TextChoices):
+    AVAILABLE = "AVAILABLE", "Available"
+    OCCUPIED = "OCCUPIED", "Occupied"
+    CLEANING_REQUIRED = "CLEANING_REQUIRED", "Cleaning required"
+    CHECKED_OUT = "CHECKED_OUT", "Checked out"
+
+class BedConfiguration(models.TextChoices):
+    SINGLE = "SINGLE", "1 single bed"
+    DOUBLE = "DOUBLE", "1 double bed"
+    TWO_SINGLE = "TWO_SINGLE", "2 single beds"
+    SINGLE_AND_DOUBLE = "SINGLE_AND_DOUBLE", "1 single bed, 1 double bed"
 
 
 class BaseModel(models.Model):
@@ -60,3 +76,33 @@ class Service(BaseModel):
         return self.name    
 
 
+
+class RoomType(BaseModel):
+    room_class = models.CharField(max_length=20, choices=RoomClass.choices)
+    bed_configuration = models.CharField(max_length=40, choices=BedConfiguration.choices)
+
+    class Meta:
+        unique_together = ("room_class", "bed_configuration")
+
+    def __str__(self):
+        return f"{self.get_room_class_display()} - {self.get_bed_configuration_display()}"
+
+
+class Room(BaseModel):
+    room_number = models.CharField(max_length=10, unique=True)
+    room_name = models.CharField(max_length=100)
+    area = models.FloatField()
+    price = models.DecimalField(max_digits=12, decimal_places=0)
+    floor = models.PositiveIntegerField()
+    max_guests = models.PositiveIntegerField()
+    status = models.CharField(
+        max_length=20,
+        choices=RoomStatus.choices,
+        default=RoomStatus.AVAILABLE,
+    )
+    room_type = models.ForeignKey(
+        RoomType, on_delete=models.PROTECT, related_name="rooms"
+    )
+
+    def __str__(self):
+        return f"{self.room_number} - {self.room_name}"
