@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
 
     "hotel.apps.HotelConfig",
+    
 ]
 
 MIDDLEWARE = [
@@ -141,3 +142,16 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
+
+
+#=== CLOUDINARY ====
+import cloudinary.api
+cloudinary.config(
+  	cloud_name = "ur1ge432",
+  	api_key = "662784875694783",
+  	api_secret = "R7t7T6FAVvUm1FVULDaNSjDkHyQ"
+)
+
+
+#=== QUAN LY User ===
+AUTH_USER_MODEL = 'hotel.User'
