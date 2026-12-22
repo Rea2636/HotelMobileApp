@@ -85,9 +85,9 @@ DATABASES = {
     "default": {
         "ENGINE": "django_tidb",
         "NAME": os.environ.get("TIDB_NAME", "test"),
-        "USER": os.environ["TIDB_USER"],
-        "PASSWORD": os.environ["TIDB_PASSWORD"],
-        "HOST": os.environ["TIDB_HOST"],
+        "USER": os.environ.get("TIDB_USER"),
+        "PASSWORD": os.environ.get("TIDB_PASSWORD"),
+        "HOST": os.environ.get("TIDB_HOST"),
         "PORT": int(os.environ.get("TIDB_PORT", 4000)),
         "OPTIONS": {
             "ssl": {"ca": str(BASE_DIR / "isrgrootx1.pem")},
@@ -95,6 +95,7 @@ DATABASES = {
         },
     }
 }
+
 
 
 # Password validation
@@ -147,11 +148,10 @@ MAILERS = {
 #=== CLOUDINARY ====
 import cloudinary.api
 cloudinary.config(
-  	cloud_name = "ur1ge432",
-  	api_key = "662784875694783",
-  	api_secret = "R7t7T6FAVvUm1FVULDaNSjDkHyQ"
+    cloud_name = os.environ.get("CLOUDINARY_NAME"),
+    api_key = os.environ.get("CLOUDINARY_KEY"),
+    api_secret = os.environ.get("CLOUDINARY_API_SECRET")
 )
-
 
 #=== QUAN LY User ===
 AUTH_USER_MODEL = 'hotel.User'

@@ -25,6 +25,10 @@ class BookingStatus(models.IntegerChoices):
     CHECKED_OUT = 4, "Đã trả phòng"  
     CANCELLED = 5, "Đã hủy đơn"
 
+class PaymentMethod(models.IntegerChoices):
+    CASH = 1, "Tiền mặt"
+    BANK_TRANSFER = 2, "Chuyển khoản"
+    
 #--CẤU HÌNH PHÒNG--  
 class RoomClass(models.IntegerChoices):
     STANDARD = 1, "TIÊU CHUẨN"
@@ -63,14 +67,14 @@ class Customer(BaseModel):
     special_request = models.TextField(null=True)
 
     def __str__(self):
-        return self.name    
+        return self.customer_name    
 
 
 class Booking(BaseModel):
     checkin_time = models.DateTimeField()
-    checkout_time_= models.DateTimeField()
+    checkout_time = models.DateTimeField()
     booking_price = models.DecimalField(max_digits=10, decimal_places=2)
-
+    booking_status = models.IntegerField(choices=BookingStatus.choices, default=BookingStatus.PENDING)
     #customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name='customer')
     room = models.ForeignKey('Room', on_delete=models.PROTECT, related_name='rooms')
 
@@ -82,10 +86,10 @@ class Booking(BaseModel):
                 name="check_checkout_after_checkin",
                 violation_error_message="Thời gian trả phòng phải sau thời gian nhận phòng.",
             )
-        ]
-
+        ] 
+        
     def __str__(self):
-        return self.name  
+        return self.pk
 
 
 class CustomerInBooking(BaseModel):
@@ -96,19 +100,19 @@ class CustomerInBooking(BaseModel):
     booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name='bookings')
 
 
-
+# Service
 class Service(BaseModel):
     service_name = models.CharField(max_length=255, unique=True)
-    service_price = models.DecimalField(max_digits=12, decimal_places=2)
+    service_price = models.DecimalField(max_digits=12, decimal_places=0)# chỉnh decimal_places về 0 tại mình xài vnd
     describe = models.TextField(null=True)
     avatar = CloudinaryField(null=True)
 
     def __str__(self):
-        return self.name   
+        return self.service_name   
 
 
 class ServiceBooking(BaseModel):
-    service = models.ForeignKey(Service, on_delete=models.CASCADE)
+    service = models.ForeignKey(Service, on_delete=models.PROTECT)
     booking = models.ForeignKey(Booking, on_delete=models.CASCADE)
     
 
@@ -143,3 +147,25 @@ class Room(BaseModel):
 
     def __str__(self):
         return f"{self.room_number} - {self.room_name}"
+    
+class Review(BaseModel):
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name='reviews')
+    # để trống nghĩa là đánh giá chung về lưu trú
+    service = models.ForeignKey(Service, on_delete=models.PROTECT, null=True, blank=True, related_name='reviews')
+    comment = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['booking', 'service'], name='unique_review_per_service')
+        ]
+
+class Invoice(BaseModel):
+    booking = models.OneToOneField(Booking, on_delete=models.PROTECT, related_name='invoice')
+    room_amount = models.DecimalField(max_digits=12, decimal_places=0)
+    service_amount = models.DecimalField(max_digits=12, decimal_places=0, default=0)
+    total_amount = models.DecimalField(max_digits=12, decimal_places=0)
+    method = models.IntegerField(choices=PaymentMethod.choices)
+    is_paid = models.BooleanField(default=False)
+    
+    def __str__(self):
+        return f"Hóa đơn {self.pk} - Booking {self.booking_id}"
