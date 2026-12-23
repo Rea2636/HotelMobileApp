@@ -17,7 +17,7 @@ class RoomStatus(models.TextChoices):
     AVAILABLE = "AVAILABLE","Còn trống"
     OCCUPIED = "OCCUPIED", "Đang sử dụng"
     CHECKED_OUT = "CHECKED_OUT", "Cần trả phòng"
-    CLEANING_REQUIRED = "CLEANING_REQUIRED ", "Cần dọn dẹp"
+    CLEANING_REQUIRED = "CLEANING_REQUIRED", "Cần dọn dẹp"
 
 class BookingStatus(models.TextChoices):
     BOOKED = "BOOKED", "Đã đặt"
@@ -78,8 +78,8 @@ class Booking(BaseModel):
     booking_price = models.DecimalField(max_digits=10, decimal_places=2)
     booking_status = models.CharField(max_length= 40, choices=BookingStatus.choices, default=BookingStatus.PENDING)
 
-    user_id = models.ForeignKey(User, on_delete=models.CASCADE, null=True) 
-    room = models.ForeignKey('Room', on_delete=models.PROTECT, related_name='rooms')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, related_name='bookings')
+    room = models.ForeignKey('Room', on_delete=models.PROTECT, related_name='bookings')
 
     class Meta:
         # kiem tra ngay nhan < ngay tra
@@ -91,15 +91,15 @@ class Booking(BaseModel):
             )
         ] 
         
-        def __str__(self):
-          return f"Booking #{self.pk}" 
+    def __str__(self):
+        return f"Booking #{self.pk}" 
 
 
 class CustomerInBooking(BaseModel):
     is_checkin_person = models.BooleanField(default=False)
 
-    customer = models.ForeignKey(Customer, on_delete=models.PROTECT,related_name='customers') #co the la CASCASE
-    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name='bookings')
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name='bookings') #co the la CASCASE
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name='customers')
 
     class Meta:
         constraints = [
@@ -141,8 +141,8 @@ class Service(BaseModel):
 
 # -Có thể dung ManyToManyField thây cho bảng này và các bảng khác
 class BookingDetail(BaseModel):
-    service = models.ForeignKey(Service, on_delete=models.CASCADE)
-    booking = models.ForeignKey(Booking, on_delete=models.CASCADE)
+    service = models.ForeignKey(Service, on_delete=models.CASCADE, related_name='booking_details')
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name='booking_details')
     
 
 #=========== PHÒNG =============
@@ -179,8 +179,8 @@ class Room(BaseModel):
 
     
 class Review(BaseModel):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='users')
-    detail = models.ForeignKey(BookingDetail, on_delete=models.PROTECT, null=True, blank=True, related_name='details') # để trống nghĩa là đánh giá chung về lưu trú
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reviews')
+    detail = models.ForeignKey(BookingDetail, on_delete=models.PROTECT, null=True, blank=True, related_name='reviews') # để trống nghĩa là đánh giá chung về lưu trú
     content = models.TextField(blank=True)
 
 
@@ -192,7 +192,7 @@ class Invoice(BaseModel):
     method = models.IntegerField(choices=PaymentMethod.choices)
     is_paid = models.BooleanField(default=False)
 
-    user_id = models.ForeignKey(User, on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='invoices')
     customer_in_booking_id = models.ForeignKey(BookingDetail, on_delete=models.CASCADE)
     
     def __str__(self):
