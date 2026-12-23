@@ -95,8 +95,7 @@ class Booking(BaseModel):
 class CustomerInBooking(BaseModel):
     is_person_checkin = models.BooleanField(default=False)
 
-    # co the la CASCASE
-    customer = models.ForeignKey(Customer, on_delete=models.PROTECT,related_name='customers')
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT,related_name='customers') # co the la CASCASE
     booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name='bookings')
 
 
@@ -111,8 +110,8 @@ class Service(BaseModel):
         return self.service_name   
 
 
-class ServiceBooking(BaseModel):
-    service = models.ForeignKey(Service, on_delete=models.PROTECT)
+class BookingDetail(BaseModel):
+    service = models.ForeignKey(Service, on_delete=models.CASCADE)
     booking = models.ForeignKey(Booking, on_delete=models.CASCADE)
     
 
@@ -147,17 +146,13 @@ class Room(BaseModel):
 
     def __str__(self):
         return f"{self.room_number} - {self.room_name}"
+
     
 class Review(BaseModel):
-    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name='reviews')
-    # để trống nghĩa là đánh giá chung về lưu trú
-    service = models.ForeignKey(Service, on_delete=models.PROTECT, null=True, blank=True, related_name='reviews')
-    comment = models.TextField(blank=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='users')
+    detail = models.ForeignKey(BookingDetail, on_delete=models.PROTECT, null=True, blank=True, related_name='details') # để trống nghĩa là đánh giá chung về lưu trú
+    content = models.TextField(blank=True)
 
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=['booking', 'service'], name='unique_review_per_service')
-        ]
 
 class Invoice(BaseModel):
     booking = models.OneToOneField(Booking, on_delete=models.PROTECT, related_name='invoice')
