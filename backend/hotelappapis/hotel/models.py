@@ -54,6 +54,7 @@ class BaseModel(models.Model):
 # ==== PHAN KHACH HANG =====   
 class User(AbstractUser):
     avatar = CloudinaryField(null=True)
+    phone = models.CharField(max_length=15, unique=True, null=True)
     role = models.IntegerField(
         choices=UserRole.choices,
         default=UserRole.CUSTOMER
@@ -110,13 +111,11 @@ class CustomerInBooking(BaseModel):
 
     def clean(self):
         super().clean()
-        # Kiểm tra nếu người này được đánh dấu là người check-in
-        if self.is_checkin_person:
-            # Tìm xem trong cùng booking đã có ai khác là người check-in chưa
-            existing_checkin = CustomerInBooking.objects.filter(
+        if self.is_checkin_person:                                  # Kiểm tra nếu người này được đánh dấu là người check-in
+            existing_checkin = CustomerInBooking.objects.filter(    # Tìm xem trong cùng booking đã có ai khác là người check-in chưa
                 booking=self.booking,
                 is_checkin_person=True
-            ).exclude(pk=self.pk)  # Loại trừ chính bản ghi hiện tại khi đang cập nhật
+            ).exclude(pk=self.pk)                                   # Loại trừ chính bản ghi hiện tại khi đang cập nhật
 
             if existing_checkin.exists():
                 raise ValidationError({
@@ -124,8 +123,7 @@ class CustomerInBooking(BaseModel):
                 })
             
     def save(self, *args, **kwargs):
-        # Bắt buộc chạy clean() cả khi lưu bằng code/API chứ không chỉ qua Django Admin
-        self.full_clean()
+        self.full_clean()                 # Bắt buộc chạy clean() cả khi lưu bằng code/API chứ không chỉ qua Django Admin
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -193,6 +191,9 @@ class Invoice(BaseModel):
     total_amount = models.DecimalField(max_digits=12, decimal_places=0)
     method = models.IntegerField(choices=PaymentMethod.choices)
     is_paid = models.BooleanField(default=False)
+
+    user_id = models.ForeignKey(User, on_delete=models.CASCADE)
+    customer_in_booking_id = models.ForeignKey(BookingDetail, on_delete=models.CASCADE)
     
     def __str__(self):
         return f"Hóa đơn {self.pk} - Booking {self.booking_id}"
