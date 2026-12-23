@@ -1,7 +1,8 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from cloudinary.models import CloudinaryField
-from django.db.models import F, Q # chua hieu lam(1)
+from django.db.models import F, Q
+from jsonschema import ValidationError # chua hieu lam(1)
 
 # Create your models here.
 # ==== CAC CAU HINH ====
@@ -12,27 +13,27 @@ class UserRole(models.IntegerChoices):
     ADMIN = 4, "Quản trị viên"
 
 #--TRẠNG THÁI--
-class RoomStatus(models.IntegerChoices):
-    AVAILABLE = 1,"Còn trống"
-    OCCUPIED = 2, "Đang sử dụng"
-    CHECKED_OUT = 3, "Cần trả phòng"
-    CLEANING_REQUIRED = 4, "Cần dọn dẹp"
+class RoomStatus(models.TextChoices):
+    AVAILABLE = "AVAILABLE","Còn trống"
+    OCCUPIED = "OCCUPIED", "Đang sử dụng"
+    CHECKED_OUT = "CHECKED_OUT", "Cần trả phòng"
+    CLEANING_REQUIRED = "CLEANING_REQUIRED ", "Cần dọn dẹp"
 
-class BookingStatus(models.IntegerChoices):
-    BOOKED = 1, "Đã đặt"
-    PENDING = 2, "Đang giữ chỗ"
-    CHECKED_IN = 3, "Đã nhận phòng"
-    CHECKED_OUT = 4, "Đã trả phòng"  
-    CANCELLED = 5, "Đã hủy đơn"
+class BookingStatus(models.TextChoices):
+    BOOKED = "BOOKED", "Đã đặt"
+    PENDING = "PENDING", "Đang giữ chỗ"
+    CHECKED_IN = "CHECKED_IN", "Đã nhận phòng"
+    CHECKED_OUT = "CHECKED_OUT", "Đã trả phòng"  
+    CANCELLED = "CANCELLED", "Đã hủy đơn"
 
 class PaymentMethod(models.IntegerChoices):
     CASH = 1, "Tiền mặt"
     BANK_TRANSFER = 2, "Chuyển khoản"
     
 #--CẤU HÌNH PHÒNG--  
-class RoomClass(models.IntegerChoices):
-    STANDARD = 1, "TIÊU CHUẨN"
-    VIP = 2, "CAO CẤP"
+class RoomClass(models.TextChoices):
+    STANDARD = "STANDARD", "TIÊU CHUẨN"
+    VIP = "VIP", "CAO CẤP"
 
 class BedConfiguration(models.TextChoices):
     SINGLE = "SINGLE", "1 giường đơn"
@@ -60,10 +61,10 @@ class User(AbstractUser):
 
 
 class Customer(BaseModel):
-    #t sua lai dung logic 
+    #t sua lai dung logic , tre con co the khong co phone, email
     customer_name = models.CharField(max_length=255)
-    phone = models.CharField(max_length=15, unique=True) 
-    email = models.EmailField(unique=True)
+    phone = models.CharField(max_length=15, unique=True, null=True) 
+    email = models.EmailField(unique=True, null=True)
     special_request = models.TextField(null=True)
 
     def __str__(self):
@@ -74,8 +75,9 @@ class Booking(BaseModel):
     checkin_time = models.DateTimeField()
     checkout_time = models.DateTimeField()
     booking_price = models.DecimalField(max_digits=10, decimal_places=2)
-    booking_status = models.IntegerField(choices=BookingStatus.choices, default=BookingStatus.PENDING)
-    #customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name='customer')
+    booking_status = models.CharField(max_length= 40, choices=BookingStatus.choices, default=BookingStatus.PENDING)
+
+    user_id = models.ForeignKey(User, on_delete=models.CASCADE, null=True) 
     room = models.ForeignKey('Room', on_delete=models.PROTECT, related_name='rooms')
 
     class Meta:
@@ -88,28 +90,58 @@ class Booking(BaseModel):
             )
         ] 
         
-    def __str__(self):
-        return self.pk
+        def __str__(self):
+          return f"Booking #{self.pk}" 
 
 
 class CustomerInBooking(BaseModel):
-    is_person_checkin = models.BooleanField(default=False)
+    is_checkin_person = models.BooleanField(default=False)
 
-    customer = models.ForeignKey(Customer, on_delete=models.PROTECT,related_name='customers') # co the la CASCASE
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT,related_name='customers') #co the la CASCASE
     booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name='bookings')
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['customer', 'booking'],
+                name='unique_customer_in_booking'
+            )
+        ]    
 
-# Service
+    def clean(self):
+        super().clean()
+        # Kiểm tra nếu người này được đánh dấu là người check-in
+        if self.is_checkin_person:
+            # Tìm xem trong cùng booking đã có ai khác là người check-in chưa
+            existing_checkin = CustomerInBooking.objects.filter(
+                booking=self.booking,
+                is_checkin_person=True
+            ).exclude(pk=self.pk)  # Loại trừ chính bản ghi hiện tại khi đang cập nhật
+
+            if existing_checkin.exists():
+                raise ValidationError({
+                    'is_checkin_person': 'Đơn đặt phòng này đã có người đại diện check-in rồi.'
+                })
+            
+    def save(self, *args, **kwargs):
+        # Bắt buộc chạy clean() cả khi lưu bằng code/API chứ không chỉ qua Django Admin
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.customer} - Booking #{self.booking.pk}"    
+    
+
 class Service(BaseModel):
     service_name = models.CharField(max_length=255, unique=True)
-    service_price = models.DecimalField(max_digits=12, decimal_places=0)# chỉnh decimal_places về 0 tại mình xài vnd
+    service_price = models.DecimalField(max_digits=12, decimal_places=0) # chỉnh decimal_places về 0 tại mình xài vnd
     describe = models.TextField(null=True)
     avatar = CloudinaryField(null=True)
 
     def __str__(self):
         return self.service_name   
 
-
+# -Có thể dung ManyToManyField thây cho bảng này và các bảng khác
 class BookingDetail(BaseModel):
     service = models.ForeignKey(Service, on_delete=models.CASCADE)
     booking = models.ForeignKey(Booking, on_delete=models.CASCADE)
@@ -117,7 +149,7 @@ class BookingDetail(BaseModel):
 
 #=========== PHÒNG =============
 class RoomType(BaseModel):
-    room_class = models.CharField(max_length=20, choices=RoomClass.choices)
+    room_class = models.CharField(max_length=40,choices=RoomClass.choices)  # đổi lại kiểu int
     bed_configuration = models.CharField(max_length=40, choices=BedConfiguration.choices)
 
     class Meta:
