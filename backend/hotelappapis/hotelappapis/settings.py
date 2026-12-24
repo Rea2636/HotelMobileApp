@@ -46,7 +46,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "drf_yasg",
     "hotel.apps.HotelConfig",
-    
+    'rest_framework',
 ]
 
 MIDDLEWARE = [

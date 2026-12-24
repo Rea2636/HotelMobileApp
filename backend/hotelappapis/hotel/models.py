@@ -193,7 +193,7 @@ class Invoice(BaseModel):
     is_paid = models.BooleanField(default=False)
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='invoices')
-    customer_in_booking_id = models.ForeignKey(BookingDetail, on_delete=models.CASCADE)
+    customer_in_booking = models.ForeignKey(BookingDetail, on_delete=models.CASCADE)
     
     def __str__(self):
         return f"Hóa đơn {self.pk} - Booking {self.booking_id}"
