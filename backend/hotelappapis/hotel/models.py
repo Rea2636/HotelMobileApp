@@ -77,6 +77,8 @@ class Booking(BaseModel):
     checkout_time = models.DateTimeField()
     booking_price = models.DecimalField(max_digits=10, decimal_places=2)
     booking_status = models.CharField(max_length= 40, choices=BookingStatus.choices, default=BookingStatus.PENDING)
+    guest_name = models.CharField(max_length=255)
+    guest_phone = models.CharField(max_length=15, unique=True, null=True) 
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, related_name='bookings')
     room = models.ForeignKey('Room', on_delete=models.PROTECT, related_name='bookings')
